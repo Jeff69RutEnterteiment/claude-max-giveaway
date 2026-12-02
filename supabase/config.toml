@@ -1,0 +1,4 @@
+[functions.api]
+# The API implements its own password-only admin token. Public submit/leaderboard
+# endpoints use the anon key; admin endpoints verify the signed token in code.
+verify_jwt = false
