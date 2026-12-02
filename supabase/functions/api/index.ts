@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
   const route = url.pathname.split("/").filter(Boolean).slice(-1)[0] ?? "";
 
   if (req.method === "GET" && route === "leaderboard") {
-    const { data, error } = await supabase.from("submissions").select("id,creator_name,project_name,category,project_url,score,created_at").eq("status","approved").order("score",{ascending:false}).order("created_at",{ascending:true}).limit(100);
+    const { data, error } = await supabase.from("public_leaderboard").select("submission_id,creator_name,project_name,category,project_url,score,created_at").order("score",{ascending:false}).order("created_at",{ascending:true}).limit(100);
     if (error) return json({ error: "Could not load leaderboard" }, 500);
     return json({ projects: data ?? [] });
   }
