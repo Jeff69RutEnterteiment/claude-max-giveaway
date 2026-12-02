@@ -17,4 +17,35 @@ const cfg=window.CLAUDE_CHALLENGE_CONFIG||{};const api=(cfg.supabaseUrl||"").rep
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadBoard(){const b=document.getElementById("board");try{if(!cfg.supabaseUrl||cfg.supabaseUrl.includes("YOUR_PROJECT"))throw Error("Backend setup pending.");const r=await fetch(api+"/leaderboard",{headers:{"apikey":cfg.supabaseAnonKey||""},cache:"no-store"});if(!r.ok)throw Error("Unavailable");const d=await r.json();const a=d.projects||[];b.innerHTML=a.length?a.map((x,i)=>'<div class="row"><div>#'+(i+1)+'</div><div><b>'+esc(x.project_name)+'</b><small>'+esc(x.creator_name)+' · '+esc(x.category)+'</small><small><a href="'+esc(x.project_url)+'" target="_blank" rel="noopener">View project ↗</a></small></div><div class="score">'+Number(x.score||0)+'/100</div></div>').join(""):'<div class="empty">No approved projects yet. Be the first to submit.</div>';}catch(e){b.innerHTML='<div class="empty">Leaderboard will appear when the secure backend is configured.</div>';}}
 document.getElementById("projectForm").addEventListener("submit",async e=>{e.preventDefault();const s=document.getElementById("status");s.style.display="block";s.textContent="Submitting…";try{if(!cfg.supabaseUrl||cfg.supabaseUrl.includes("YOUR_PROJECT"))throw Error("Submissions are not open yet: secure backend setup is pending.");const body={creator_name:document.getElementById("displayName").value,email:document.getElementById("email").value,project_name:document.getElementById("projectName").value,category:document.getElementById("category").value,project_url:document.getElementById("projectUrl").value,description:document.getElementById("description").value,proof_url:document.getElementById("proofUrl").value};const r=await fetch(api+"/submit",{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey||""},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||"Submission failed.");s.textContent="Thank you! Your project has been received and is awaiting review.";e.target.reset();}catch(err){s.textContent=err.message;}});loadBoard();if(window.supabase&&cfg.supabaseUrl&&cfg.supabaseAnonKey){const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);client.channel("public-leaderboard-live").on("postgres_changes",{event:"*",schema:"public",table:"public_leaderboard"},loadBoard).subscribe();}
-</script></body></html>
+</script>
+<style>
+#adminOverlay{position:fixed;inset:0;z-index:9999;background:rgba(25,22,18,.72);display:none;padding: min(4vh,28px);align-items:center;justify-content:center}
+#adminOverlay.open{display:flex}
+#adminFrameWrap{position:relative;width:min(1100px,100%);height:min(900px,92vh);background:var(--bg);border:1px solid var(--line);box-shadow:0 20px 80px #0005}
+#adminFrame{width:100%;height:100%;border:0}
+#adminClose{position:absolute;right:10px;top:10px;z-index:2;background:#25231f;color:white;padding:10px 14px}
+@media(max-width:600px){#adminOverlay{padding:0}#adminFrameWrap{width:100%;height:100vh;border:0}}
+</style>
+<div id="adminOverlay" aria-hidden="true">
+  <div id="adminFrameWrap">
+    <button id="adminClose" type="button" aria-label="Close admin panel">Close ×</button>
+    <iframe id="adminFrame" title="Administrator sign in" src="./admin.html?embed=1"></iframe>
+  </div>
+</div>
+<script>
+(()=> {
+  const overlay=document.getElementById("adminOverlay");
+  const open=()=>{overlay.classList.add("open");overlay.setAttribute("aria-hidden","false");};
+  const close=()=>{overlay.classList.remove("open");overlay.setAttribute("aria-hidden","true");};
+  document.addEventListener("keydown",e=>{
+    const el=e.target;
+    const typing=el && (el.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(el.tagName));
+    if(!typing && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase()==="v"){
+      e.preventDefault();open();
+    } else if(e.key==="Escape" && overlay.classList.contains("open")) close();
+  });
+  document.getElementById("adminClose").addEventListener("click",close);
+})();
+</script>
+
+</body></html>
